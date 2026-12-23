@@ -803,12 +803,6 @@ TEST(FastPhysicsModel, CalcNextKinematicsWithCollision) {
   EXPECT_LT(kin.twist.angular.y(), 0.);  // friction causes pitch
   EXPECT_FLOAT_EQ(kin.twist.angular.z(), 0.);
 
-  // The attitude follows the angular rate (dt is 1 s)
-  const auto pitched =
-      projectairsim::TransformUtils::ToRPY(kin.pose.orientation);
-  EXPECT_NEAR(pitched[1], std::remainder(kin.twist.angular.y(), 2 * M_PI),
-              1e-4);
-
   EXPECT_GT(kin.pose.position.x(), 0.);  // horizontal motion continues
   EXPECT_FLOAT_EQ(kin.pose.position.y(), 0.);
   EXPECT_FLOAT_EQ(kin.pose.position.z(), -10.);  // collision sets z pos

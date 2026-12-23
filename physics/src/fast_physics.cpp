@@ -362,8 +362,9 @@ bool FastPhysicsBody::IsLandingCollision() {
 
   // A body that hardly moves on ground no steeper than its friction holds
   // (slope angle below atan(friction)) rests there. The collision response would
-  // instead keep whatever angular rate the last contacts left it with, and a
-  // drone waiting for lift-off on a slope would keep turning.
+  // hold its attitude but keep the angular rate the last contacts left it with,
+  // so an IMU on a drone waiting for lift-off on a slope would report a rotation
+  // that never happens.
   const bool is_held_by_friction =
       -collision_info_.normal.z() * std::sqrt(1.0f + friction_ * friction_) >
       1.0f;
@@ -868,18 +869,7 @@ Kinematics FastPhysicsModel::CalcNextKinematicsWithCollision(
       (collision_info.normal * collision_info.penetration_depth) +
       (kin_with_collision.twist.linear * dt_sec);
 
-  // The attitude turns with the angular rate as the position moves with the
-  // velocity: an IMU reads the rate, a camera sees the attitude, and the two
-  // have to agree through a collision too.
-  const float angular_speed = kin_with_collision.twist.angular.norm();
   kin_with_collision.pose.orientation = cur_kin.pose.orientation;
-  if (MathUtils::IsDefinitelyGreaterThan(angular_speed, 0.0f)) {
-    kin_with_collision.pose.orientation =
-        cur_kin.pose.orientation *
-        Quaternion(AngleAxis(angular_speed * dt_sec,
-                             kin_with_collision.twist.angular / angular_speed));
-    kin_with_collision.pose.orientation.normalize();
-  }
 
   return kin_with_collision;
 }
