@@ -396,6 +396,37 @@ TEST(FastPhysicsBody, IsLandingCollision) {
   EXPECT_FALSE(body.IsLandingCollision());
   EXPECT_FALSE(body.IsStillGrounded());
 
+  // Resting on a 17 degree slope: hardly moving, a last bit of sideways speed
+  // and an angular rate left from the contacts before. It is landed, not in
+  // collision response, and stops turning.
+  body.SetFriction(0.5);
+  col_info.normal = {-0.27, 0.10, -0.9576};
+  body.SetCollisionInfo(col_info);
+  kin.twist.linear = {0.02, 0.01, 0.01};
+  kin.twist.angular = {0.1, 0., 0.};
+  body.SetKinematics(kin);
+  body.SetIsGrounded(false);
+  EXPECT_TRUE(body.IsLandingCollision());
+  EXPECT_TRUE(body.IsStillGrounded());
+  projectairsim::FastPhysicsModel model;
+  EXPECT_EQ(model
+                .CalcNextKinematicsGrounded(kin.pose.position,
+                                            kin.pose.orientation)
+                .twist.angular,
+            projectairsim::Vector3::Zero());
+
+  // The same slope is too steep for less friction, and a faster body slides
+  body.SetIsGrounded(false);
+  body.SetFriction(0.2);
+  EXPECT_FALSE(body.IsLandingCollision());
+  body.SetFriction(0.5);
+  kin.twist.linear = {0.5, 0., 0.1};
+  body.SetKinematics(kin);
+  EXPECT_FALSE(body.IsLandingCollision());
+  kin.twist.angular = {0., 0., 0.};
+  col_info.normal = {0., 0., -1.};
+  body.SetCollisionInfo(col_info);
+
   // Collision moving down in off-axis orientation
   kin.twist.linear = {0., 0., 0.1};
   kin.pose.orientation =
@@ -771,6 +802,12 @@ TEST(FastPhysicsModel, CalcNextKinematicsWithCollision) {
   EXPECT_FLOAT_EQ(kin.twist.angular.x(), 0.);
   EXPECT_LT(kin.twist.angular.y(), 0.);  // friction causes pitch
   EXPECT_FLOAT_EQ(kin.twist.angular.z(), 0.);
+
+  // The attitude follows the angular rate (dt is 1 s)
+  const auto pitched =
+      projectairsim::TransformUtils::ToRPY(kin.pose.orientation);
+  EXPECT_NEAR(pitched[1], std::remainder(kin.twist.angular.y(), 2 * M_PI),
+              1e-4);
 
   EXPECT_GT(kin.pose.position.x(), 0.);  // horizontal motion continues
   EXPECT_FLOAT_EQ(kin.pose.position.y(), 0.);
