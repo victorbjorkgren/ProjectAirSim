@@ -83,7 +83,8 @@ void FastPhysicsBody::InitializeFastPhysicsBody() {
 
   // if there are wheel actutors then get the rover's length
   auto wheels = sim_robot_.GetWheels();
-  if (!wheels.empty()) {
+  has_wheels_ = !wheels.empty();
+  if (has_wheels_) {
     // get first wheel
     auto& wheel_ref = static_cast<Wheel&>(*wheels[0]);
 
@@ -364,12 +365,13 @@ bool FastPhysicsBody::IsLandingCollision() {
   // (slope angle below atan(friction)) rests there. The collision response would
   // hold its attitude but keep the angular rate the last contacts left it with,
   // so an IMU on a drone waiting for lift-off on a slope would report a rotation
-  // that never happens.
+  // that never happens. Not for wheeled robots: they drive slopes at this speed,
+  // and their grounded model holds the height of the contact.
   const bool is_held_by_friction =
       -collision_info_.normal.z() * std::sqrt(1.0f + friction_ * friction_) >
       1.0f;
   const bool is_resting =
-      is_held_by_friction &&
+      !has_wheels_ && is_held_by_friction &&
       kinematics_.twist.linear.norm() < kRestingContactSpeed;
 
   if ((is_ground_normal && is_moving_downward) || is_resting) {

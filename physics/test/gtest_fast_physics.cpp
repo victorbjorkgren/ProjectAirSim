@@ -26,6 +26,7 @@ class TestFastPhysicsBody : public FastPhysicsBody {
   void SetExternalWrench(Wrench wrench) { external_wrench_ = wrench; }
   void SetEnvGravity(Vector3 gravity) { env_gravity_ = gravity; }
   void SetIsGrounded(bool is_grounded) { is_grounded_ = is_grounded; }
+  void SetHasWheels(bool has_wheels) { has_wheels_ = has_wheels; }
   void SetKinematics(Kinematics kinematics) { kinematics_ = kinematics; }
   void SetCollisionInfo(CollisionInfo col_info) { collision_info_ = col_info; }
   void SetExternalWrenchEntries(
@@ -414,6 +415,12 @@ TEST(FastPhysicsBody, IsLandingCollision) {
                                             kin.pose.orientation)
                 .twist.angular,
             projectairsim::Vector3::Zero());
+
+  // A wheeled robot creeping up that slope is driving, not resting
+  body.SetIsGrounded(false);
+  body.SetHasWheels(true);
+  EXPECT_FALSE(body.IsLandingCollision());
+  body.SetHasWheels(false);
 
   // The same slope is too steep for less friction, and a faster body slides
   body.SetIsGrounded(false);

@@ -94,6 +94,7 @@ class FastPhysicsBody : public BasePhysicsBody {
   float rover_length_ = 0.f;                          //  for rovers
   float track_width_ = 0.f;  // left/right wheel separation, for
                               // differential-drive rovers
+  bool has_wheels_ = false;  // cached once at construction
   bool has_steering_wheel_ = false;  // cached once at construction; used by
                                       // CalcNextKinematicsWithWheels() to
                                       // pick its yaw model without
