@@ -88,9 +88,13 @@ class FastPhysicsBody : public BasePhysicsBody {
 
   static constexpr float kGroundCollisionAxisTol = 0.01f;
   static constexpr float kCollisionOffset = 0.001f;  // land with 1 mm air gap
+  // Slower than this (m/s) on the ground, a body rests on it: about three
+  // physics steps of free fall, what a resting body gains between contacts.
+  static constexpr float kRestingContactSpeed = 0.1f;
   float rover_length_ = 0.f;                          //  for rovers
   float track_width_ = 0.f;  // left/right wheel separation, for
                               // differential-drive rovers
+  bool has_wheels_ = false;  // cached once at construction
   bool has_steering_wheel_ = false;  // cached once at construction; used by
                                       // CalcNextKinematicsWithWheels() to
                                       // pick its yaw model without

@@ -26,6 +26,7 @@ class TestFastPhysicsBody : public FastPhysicsBody {
   void SetExternalWrench(Wrench wrench) { external_wrench_ = wrench; }
   void SetEnvGravity(Vector3 gravity) { env_gravity_ = gravity; }
   void SetIsGrounded(bool is_grounded) { is_grounded_ = is_grounded; }
+  void SetHasWheels(bool has_wheels) { has_wheels_ = has_wheels; }
   void SetKinematics(Kinematics kinematics) { kinematics_ = kinematics; }
   void SetCollisionInfo(CollisionInfo col_info) { collision_info_ = col_info; }
   void SetExternalWrenchEntries(
@@ -395,6 +396,43 @@ TEST(FastPhysicsBody, IsLandingCollision) {
   body.SetIsGrounded(false);
   EXPECT_FALSE(body.IsLandingCollision());
   EXPECT_FALSE(body.IsStillGrounded());
+
+  // Resting on a 17 degree slope: hardly moving, a last bit of sideways speed
+  // and an angular rate left from the contacts before. It is landed, not in
+  // collision response, and stops turning.
+  body.SetFriction(0.5);
+  col_info.normal = {-0.27, 0.10, -0.9576};
+  body.SetCollisionInfo(col_info);
+  kin.twist.linear = {0.02, 0.01, 0.01};
+  kin.twist.angular = {0.1, 0., 0.};
+  body.SetKinematics(kin);
+  body.SetIsGrounded(false);
+  EXPECT_TRUE(body.IsLandingCollision());
+  EXPECT_TRUE(body.IsStillGrounded());
+  projectairsim::FastPhysicsModel model;
+  EXPECT_EQ(model
+                .CalcNextKinematicsGrounded(kin.pose.position,
+                                            kin.pose.orientation)
+                .twist.angular,
+            projectairsim::Vector3::Zero());
+
+  // A wheeled robot creeping up that slope is driving, not resting
+  body.SetIsGrounded(false);
+  body.SetHasWheels(true);
+  EXPECT_FALSE(body.IsLandingCollision());
+  body.SetHasWheels(false);
+
+  // The same slope is too steep for less friction, and a faster body slides
+  body.SetIsGrounded(false);
+  body.SetFriction(0.2);
+  EXPECT_FALSE(body.IsLandingCollision());
+  body.SetFriction(0.5);
+  kin.twist.linear = {0.5, 0., 0.1};
+  body.SetKinematics(kin);
+  EXPECT_FALSE(body.IsLandingCollision());
+  kin.twist.angular = {0., 0., 0.};
+  col_info.normal = {0., 0., -1.};
+  body.SetCollisionInfo(col_info);
 
   // Collision moving down in off-axis orientation
   kin.twist.linear = {0., 0., 0.1};
